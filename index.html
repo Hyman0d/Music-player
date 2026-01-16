@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎵 Музыкальный Плеер</title>
+  
+  <style>
+    /* ========== ОБЩИЕ СТИЛИ ========== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    /* ========== АНИМИРОВАННЫЙ ФОН ========== */
+    .bg-animation {
+      position: fixed;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      z-index: 0;
+      opacity: 0.3;
+    }
+    
+    .circle {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      animation: float 20s infinite;
+    }
+    
+    .circle:nth-child(1) {
+      width: 300px;
+      height: 300px;
+      top: -150px;
+      left: -150px;
+      animation-delay: 0s;
+    }
+    
+    .circle:nth-child(2) {
+      width: 200px;
+      height: 200px;
+      bottom: -100px;
+      right: -100px;
+      animation-delay: 4s;
+    }
+    
+    .circle:nth-child(3) {
+      width: 150px;
+      height: 150px;
+      top: 50%;
+      left: 50%;
+      animation-delay: 2s;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(50px, -50px) scale(1.1); }
+      66% { transform: translate(-30px, 30px) scale(0.9); }
+    }
+    
+    /* ========== КОНТЕЙНЕР ПЛЕЕРА ========== */
+    .container {
+      position: relative;
+      z-index: 1;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 30px;
+      padding: 40px;
+      max-width: 600px;
+      width: 100%;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+    }
+    
+    /* ========== ЗАГОЛОВОК ========== */
+    h1 {
+      text-align: center;
+      font-size: 36px;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+    
+    /* ========== ОБЛОЖКА АЛЬБОМА ========== */
+    .album-art-container {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      margin: 0 auto 30px;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    }
+    
+    .album-art {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s;
+    }
+    
+    /* Пульсация при воспроизведении */
+    .album-art.playing {
+      animation: pulse 3s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    
+    /* Светящаяся обводка при воспроизведении */
+    .album-art-container.playing {
+      box-shadow: 
+        0 0 30px rgba(67, 233, 123, 0.6),
+        0 0 60px rgba(67, 233, 123, 0.4),
+        0 20px 40px rgba(0, 0, 0, 0.3);
+      animation: glow 2s ease-in-out infinite;
+    }
+    
+    @keyframes glow {
+      0%, 100% { 
+        box-shadow: 
+          0 0 20px rgba(67, 233, 123, 0.5),
+          0 0 40px rgba(67, 233, 123, 0.3),
+          0 20px 40px rgba(0, 0, 0, 0.3);
+      }
+      50% { 
+        box-shadow: 
+          0 0 40px rgba(67, 233, 123, 0.8),
+          0 0 80px rgba(67, 233, 123, 0.5),
+          0 20px 40px rgba(0, 0, 0, 0.3);
+      }
+    }
+    
+    .album-art-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      font-size: 100px;
+    }
+    
+    /* Кнопка загрузки обложки */
+    .upload-cover-btn {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.7);
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 20px;
+      transition: transform 0.2s;
+    }
+    
+    .upload-cover-btn:hover {
+      transform: scale(1.1);
+    }
+    
+    /* ========== ИНФОРМАЦИЯ О ТРЕКЕ ========== */
+    .track-info {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .track-title {
+      font-size: 24px;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 5px;
+    }
+    
+    .track-artist {
+      font-size: 16px;
+      color: #666;
+    }
+    
+    /* ========== ПРОГРЕСС БАР ========== */
+    .progress-container {
+      margin-bottom: 20px;
+    }
+    
+    .time-display {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 5px;
+    }
+    
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e0e0e0;
+      border-radius: 10px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      width: 0%;
+      border-radius: 10px;
+      transition: width 0.1s;
+    }
+    
+    /* ========== КНОПКИ УПРАВЛЕНИЯ (УЛУЧШЕННЫЕ) ========== */
+    .controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+    
+    .control-btn {
+      background: white;
+      color: #667eea;
+      border: 3px solid #667eea;
+      width: 55px;
+      height: 55px;
+      border-radius: 50%;
+      font-size: 22px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .control-btn::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      transition: all 0.4s ease;
+      transform: translate(-50%, -50%);
+      z-index: -1;
+    }
+    
+    .control-btn:hover {
+      color: white;
+      border-color: #764ba2;
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    }
+    
+    .control-btn:hover::before {
+      width: 200%;
+      height: 200%;
+    }
+    
+    .control-btn:active {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+    
+    .control-btn.play-btn {
+      width: 75px;
+      height: 75px;
+      font-size: 30px;
+      border-width: 4px;
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
+    }
+    
+    .control-btn.play-btn:hover {
+      box-shadow: 0 10px 35px rgba(102, 126, 234, 0.5);
+    }
+    
+    .control-btn.small {
+      width: 50px;
+      height: 50px;
+      font-size: 18px;
+      border-width: 2px;
+    }
+    
+    /* ========== ГРОМКОСТЬ (КОМПАКТНАЯ) ========== */
+    .volume-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 25px;
+      padding: 15px 20px;
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+      border-radius: 50px;
+      border: 2px solid rgba(102, 126, 234, 0.2);
+    }
+    
+    .volume-icon {
+      font-size: 22px;
+      min-width: 30px;
+      text-align: center;
+    }
+    
+    .volume-slider {
+      flex: 1;
+      height: 6px;
+      border-radius: 10px;
+      background: rgba(102, 126, 234, 0.2);
+      outline: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+    }
+    
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(102, 126, 234, 0.4);
+      transition: all 0.2s;
+    }
+    
+    .volume-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.6);
+    }
+    
+    .volume-value {
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      min-width: 45px;
+      text-align: center;
+      font-size: 16px;
+    }
+    
+    /* ========== ЗАГРУЗКА ФАЙЛОВ ========== */
+    .upload-section {
+      text-align: center;
+      padding: 30px;
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+      border-radius: 15px;
+      margin-bottom: 20px;
+    }
+    
+    .upload-btn {
+      background: linear-gradient(135deg, #43e97b, #38f9d7);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 15px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin: 10px;
+    }
+    
+    .upload-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(67, 233, 123, 0.3);
+    }
+    
+    /* ========== ПЛЕЙЛИСТ ========== */
+    .playlist {
+      max-height: 200px;
+      overflow-y: auto;
+      margin-top: 20px;
+    }
+    
+    .playlist-item {
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .playlist-item:hover {
+      background: #e9ecef;
+      transform: translateX(5px);
+    }
+    
+    .playlist-item.active {
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
+      border-left: 4px solid #667eea;
+    }
+    
+    .playlist-item-name {
+      font-weight: 600;
+      color: #333;
+    }
+    
+    .remove-btn {
+      background: #ff4757;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    
+    /* ========== СКРЫТЫЙ INPUT ========== */
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  
+  <!-- Анимированный фон -->
+  <div class="bg-animation">
+    <div class="circle"></div>
+    <div class="circle"></div>
+    <div class="circle"></div>
+  </div>
+  
+  <div class="container">
+    <h1>🎵 Music Player</h1>
+    <p class="subtitle">Загрузи музыку и наслаждайся!</p>
+    
+    <!-- Обложка альбома -->
+    <div class="album-art-container" id="albumArtContainer">
+      <img src="" alt="Album Art" class="album-art hidden" id="albumArt">
+      <div class="album-art-placeholder" id="albumPlaceholder">🎵</div>
+      <button class="upload-cover-btn" onclick="document.getElementById('coverInput').click()">
+        📷
+      </button>
+    </div>
+    
+    <!-- Информация о треке -->
+    <div class="track-info">
+      <div class="track-title" id="trackTitle">Загрузи музыку</div>
+      <div class="track-artist" id="trackArtist">Выбери файл ниже</div>
+    </div>
+    
+    <!-- Прогресс бар -->
+    <div class="progress-container">
+      <div class="time-display">
+        <span id="currentTime">0:00</span>
+        <span id="duration">0:00</span>
+      </div>
+      <div class="progress-bar" id="progressBar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+    
+    <!-- Кнопки управления -->
+    <div class="controls">
+      <button class="control-btn small" onclick="previousTrack()">⏮️</button>
+      <button class="control-btn play-btn" id="playBtn" onclick="togglePlay()">▶️</button>
+      <button class="control-btn small" onclick="nextTrack()">⏭️</button>
+      <button class="control-btn small" onclick="stopMusic()">⏹️</button>
+    </div>
+    
+    <!-- Громкость -->
+    <div class="volume-container">
+      <div class="volume-icon">🔊</div>
+      <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="70">
+      <div class="volume-value"><span id="volumeValue">70</span>%</div>
+    </div>
+    
+    <!-- Загрузка файлов -->
+    <div class="upload-section">
+      <p style="margin-bottom: 15px; color: #666;">📁 Добавь свою музыку</p>
+      <button class="upload-btn" onclick="document.getElementById('musicInput').click()">
+        🎵 Загрузить MP3
+      </button>
+      <input type="file" id="musicInput" class="hidden" accept="audio/*" multiple>
+      <input type="file" id="coverInput" class="hidden" accept="image/*">
+    </div>
+    
+    <!-- Плейлист -->
+    <div class="playlist" id="playlist"></div>
+  </div>
+  
+  <!-- Скрытый audio элемент -->
+  <audio id="audio"></audio>
+  
+  <script>
+    // ========== ПЕРЕМЕННЫЕ ==========
+    const audio = document.getElementById('audio');
+    const playBtn = document.getElementById('playBtn');
+    const progressBar = document.getElementById('progressBar');
+    const progressFill = document.getElementById('progressFill');
+    const currentTimeEl = document.getElementById('currentTime');
+    const durationEl = document.getElementById('duration');
+    const trackTitle = document.getElementById('trackTitle');
+    const trackArtist = document.getElementById('trackArtist');
+    const volumeSlider = document.getElementById('volumeSlider');
+    const volumeValue = document.getElementById('volumeValue');
+    const albumArt = document.getElementById('albumArt');
+    const albumPlaceholder = document.getElementById('albumPlaceholder');
+    const albumArtContainer = document.getElementById('albumArtContainer');
+    const playlistEl = document.getElementById('playlist');
+    
+    // Массив треков
+    let playlist = [];
+    let currentTrackIndex = 0;
+    
+    // ========== ЗАГРУЗКА МУЗЫКИ ==========
+    document.getElementById('musicInput').addEventListener('change', function(e) {
+      const files = Array.from(e.target.files);
+      
+      files.forEach(file => {
+        // Создаём URL для файла
+        const url = URL.createObjectURL(file);
+        
+        // Добавляем в плейлист
+        playlist.push({
+          name: file.name.replace('.mp3', ''),
+          url: url,
+          file: file
+        });
+      });
+      
+      // Обновляем плейлист
+      updatePlaylist();
+      
+      // Если это первый трек - загружаем его
+      if (playlist.length === files.length) {
+        loadTrack(0);
+      }
+    });
+    
+    // ========== ЗАГРУЗКА ОБЛОЖКИ ==========
+    document.getElementById('coverInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+          albumArt.src = event.target.result;
+          albumArt.classList.remove('hidden');
+          albumPlaceholder.style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+    
+    // ========== ЗАГРУЗИТЬ ТРЕК ==========
+    function loadTrack(index) {
+      if (playlist.length === 0) return;
+      
+      currentTrackIndex = index;
+      const track = playlist[index];
+      
+      audio.src = track.url;
+      trackTitle.textContent = track.name;
+      trackArtist.textContent = `Трек ${index + 1} из ${playlist.length}`;
+      
+      // Обновляем активный элемент в плейлисте
+      updatePlaylist();
+    }
+    
+    // ========== PLAY/PAUSE ==========
+    function togglePlay() {
+      if (playlist.length === 0) {
+        alert('Сначала загрузи музыку! 🎵');
+        return;
+      }
+      
+      if (audio.paused) {
+        audio.play();
+        playBtn.textContent = '⏸️';
+        albumArt.classList.add('playing');
+        albumArtContainer.classList.add('playing');
+      } else {
+        audio.pause();
+        playBtn.textContent = '▶️';
+        albumArt.classList.remove('playing');
+        albumArtContainer.classList.remove('playing');
+      }
+    }
+    
+    // ========== STOP ==========
+    function stopMusic() {
+      audio.pause();
+      audio.currentTime = 0;
+      playBtn.textContent = '▶️';
+      albumArt.classList.remove('playing');
+      albumArtContainer.classList.remove('playing');
+    }
+    
+    // ========== NEXT/PREVIOUS ==========
+    function nextTrack() {
+      if (playlist.length === 0) return;
+      currentTrackIndex = (currentTrackIndex + 1) % playlist.length;
+      loadTrack(currentTrackIndex);
+      audio.play();
+      playBtn.textContent = '⏸️';
+      albumArt.classList.add('playing');
+      albumArtContainer.classList.add('playing');
+    }
+    
+    function previousTrack() {
+      if (playlist.length === 0) return;
+      currentTrackIndex = (currentTrackIndex - 1 + playlist.length) % playlist.length;
+      loadTrack(currentTrackIndex);
+      audio.play();
+      playBtn.textContent = '⏸️';
+      albumArt.classList.add('playing');
+      albumArtContainer.classList.add('playing');
+    }
+    
+    // ========== ОБНОВЛЕНИЕ ВРЕМЕНИ ==========
+    audio.addEventListener('timeupdate', function() {
+      const progress = (audio.currentTime / audio.duration) * 100;
+      progressFill.style.width = progress + '%';
+      
+      currentTimeEl.textContent = formatTime(audio.currentTime);
+      durationEl.textContent = formatTime(audio.duration);
+    });
+    
+    // ========== ПЕРЕМОТКА ==========
+    progressBar.addEventListener('click', function(e) {
+      const rect = progressBar.getBoundingClientRect();
+      const percent = (e.clientX - rect.left) / rect.width;
+      audio.currentTime = percent * audio.duration;
+    });
+    
+    // ========== ГРОМКОСТЬ ==========
+    volumeSlider.addEventListener('input', function() {
+      const volume = this.value / 100;
+      audio.volume = volume;
+      volumeValue.textContent = this.value;
+    });
+    
+    // Установка начальной громкости
+    audio.volume = 0.7;
+    
+    // ========== АВТОМАТИЧЕСКИЙ NEXT ==========
+    audio.addEventListener('ended', function() {
+      nextTrack();
+    });
+    
+    // ========== ФОРМАТИРОВАНИЕ ВРЕМЕНИ ==========
+    function formatTime(seconds) {
+      if (isNaN(seconds)) return '0:00';
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+    
+    // ========== ОБНОВЛЕНИЕ ПЛЕЙЛИСТА ==========
+    function updatePlaylist() {
+      playlistEl.innerHTML = '';
+      
+      playlist.forEach((track, index) => {
+        const item = document.createElement('div');
+        item.className = 'playlist-item';
+        if (index === currentTrackIndex) {
+          item.classList.add('active');
+        }
+        
+        item.innerHTML = `
+          <span class="playlist-item-name">${index + 1}. ${track.name}</span>
+          <button class="remove-btn" onclick="removeTrack(${index})">✕</button>
+        `;
+        
+        item.addEventListener('click', function(e) {
+          if (!e.target.classList.contains('remove-btn')) {
+            loadTrack(index);
+            audio.play();
+            playBtn.textContent = '⏸️';
+            albumArt.classList.add('playing');
+            albumArtContainer.classList.add('playing');
+          }
+        });
+        
+        playlistEl.appendChild(item);
+      });
+    }
+    
+    // ========== УДАЛЕНИЕ ТРЕКА ==========
+    function removeTrack(index) {
+      playlist.splice(index, 1);
+      
+      if (index === currentTrackIndex && playlist.length > 0) {
+        loadTrack(0);
+      } else if (playlist.length === 0) {
+        audio.src = '';
+        trackTitle.textContent = 'Загрузи музыку';
+        trackArtist.textContent = 'Выбери файл ниже';
+        playBtn.textContent = '▶️';
+      }
+      
+      updatePlaylist();
+    }
+    
+    // ========== КЛАВИШИ ==========
+    document.addEventListener('keydown', function(e) {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+      }
+      if (e.code === 'ArrowRight') {
+        nextTrack();
+      }
+      if (e.code === 'ArrowLeft') {
+        previousTrack();
+      }
+    });
+  </script>
+  
+</body>
+</html>
